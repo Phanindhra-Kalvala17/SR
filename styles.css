@@ -400,3 +400,39 @@ header {
 .chip.error {
     background: var(--danger-color);
 }
+
+/* FIX 4: Overlay blocking clicks */
+.overlay:not(.visible) {
+    pointer-events: none;
+}
+
+/* FIX 9: Replace alert with Toast Notifications */
+.toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 9999;
+    animation: slideUp 0.3s ease;
+    max-width: 320px;
+}
+.toast-success { background: var(--accent-color); color: white; }
+.toast-error   { background: var(--danger-color); color: white; }
+.toast-info    { background: var(--primary-color); color: white; }
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* FIX 10: Mobile Padding */
+@media (max-width: 480px) {
+    .glass-card {
+        padding: 24px 16px;
+    }
+    .sidebar {
+        width: 100vw;
+    }
+}

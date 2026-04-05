@@ -1,7 +1,23 @@
 // Supabase Integration core
 const SUPABASE_URL = 'https://jfnwnnordjpkxokltjtp.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_WmctyGuoHF5xu7b4TzgqnQ_hbq2VD9D';
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// FIX 1: Lazy getter for Supabase Client to avoid CDN race conditions
+function getSupabaseClient() {
+    if (!window._supabaseClient) {
+        if (!window.supabase) throw new Error("Supabase SDK not loaded");
+        window._supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    }
+    return window._supabaseClient;
+}
+
+// FIX 9: Toast notifications handler
+function showToast(message, type = 'info', duration = 3000) {
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), duration);
+}
 
 let GlobalState = {
     roster_employees: [],
@@ -19,10 +35,15 @@ const Storage = {
     },
     set(key, val) { 
         GlobalState[key] = val;
+        // FIX 8: Re-sync local values immediately preventing caching drift natively
+        if (key === 'roster_employees') employees = Storage.get('roster_employees', []);
+        if (key === 'roster_leaves') leaves = Storage.get('roster_leaves', {});
+        if (key === 'roster_holidays') holidays = Storage.get('roster_holidays', []);
+
         if(isSupabaseLoaded) {
             let updateObj = {};
             updateObj[key] = val;
-            supabaseClient.from('app_state').update(updateObj).eq('id', 1).then(({error}) => {
+            getSupabaseClient().from('app_state').update(updateObj).eq('id', 1).then(({error}) => {
                 if(error) console.error("Supabase sync error:", error);
             });
         }
@@ -35,20 +56,27 @@ let holidays = [];
 let activeLeaveEmployee = null;
 
 async function initAppCore() {
-    const isAdmin = localStorage.getItem('sr_admin') === 'true';
     let currentUserEmail = null;
-    const { data: authData } = await supabaseClient.auth.getSession();
-    if (!isAdmin && !authData.session) {
+    let isAdmin = false;
+    
+    try {
+        const { data: { user }, error: authError } = await getSupabaseClient().auth.getUser();
+        if (authError || !user) {
+            window.location.href = 'login.html';
+            return;
+        }
+        // FIX 5: Validate admin securely purely reading Supabase app_metadata
+        isAdmin = user?.app_metadata?.role === 'admin';
+        currentUserEmail = user.email;
+    } catch(err) {
+        // FIX 1: Catch CDN failures safely navigating appropriately natively
         window.location.href = 'login.html';
-        return; 
-    }
-    if (authData.session) {
-        currentUserEmail = authData.session.user.email;
+        return;
     }
     window.currentUserEmail = currentUserEmail;
     window.isAdmin = isAdmin;
 
-    const { data, error } = await supabaseClient.from('app_state').select('*').eq('id', 1).single();
+    const { data, error } = await getSupabaseClient().from('app_state').select('*').eq('id', 1).single();
     if(data) {
         GlobalState.roster_employees = data.roster_employees || [];
         GlobalState.roster_leaves = data.roster_leaves || {};
@@ -83,7 +111,7 @@ async function initAppCore() {
     
     init(); 
     
-    supabaseClient.channel('custom-all-channel')
+    getSupabaseClient().channel('custom-all-channel')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'app_state' }, (payload) => {
           let newObj = payload.new;
           GlobalState = {
@@ -99,32 +127,7 @@ async function initAppCore() {
       .subscribe();
 }
 
-const Elements = {
-    sidebar: document.getElementById('sidebar'),
-    overlay: document.getElementById('sidebar-overlay'),
-    openSidebarBtn: document.getElementById('open-sidebar'),
-    closeSidebarBtn: document.getElementById('close-sidebar'),
-    empCountSelect: document.getElementById('employee-count'),
-    empList: document.getElementById('employee-list'),
-    saveEmpBtn: document.getElementById('save-employees'),
-    leaveEmpSelect: document.getElementById('leave-employee-select'),
-    leavePickerContainer: document.getElementById('leave-picker-container'),
-    leaveDatesInput: document.getElementById('leave-dates'),
-    saveLeavesBtn: document.getElementById('save-leaves'),
-    holidayDateInput: document.getElementById('holiday-date'),
-    holidayNameInput: document.getElementById('holiday-name'),
-    addHolidayBtn: document.getElementById('add-holiday'),
-    holidayList: document.getElementById('holiday-list'),
-    rosterMonth: document.getElementById('roster-month'),
-    generateBtn: document.getElementById('generate-roster'),
-    closeModalBtn: document.getElementById('close-modal'),
-    cancelRosterBtn: document.getElementById('cancel-roster'),
-    completeRosterBtn: document.getElementById('complete-roster'),
-    swapThisWeekBtn: document.getElementById('swap-this-week'),
-    swapUpcomingBtn: document.getElementById('swap-upcoming'),
-    swapCancelBtn: document.getElementById('swap-cancel'),
-    previousRosterInput: document.getElementById('previous-roster-file')
-};
+let Elements = {};
 
 window.wipeDatabase = async function() {
     if(!confirm("Are you sure? This absolutely clears Supabase Database storage payloads to 0 limits natively!")) return;
@@ -132,14 +135,14 @@ window.wipeDatabase = async function() {
         roster_employees: [], roster_leaves: {}, roster_holidays: [],
         roster_history_map: {}, roster_history_queues_map: {}, roster_rotational_queue: []
     };
-    await supabaseClient.from('app_state').update(blankState).eq('id', 1);
-    alert("Database completely wiped successfully.");
+    await getSupabaseClient().from('app_state').update(blankState).eq('id', 1);
+    showToast('Database wiped.', 'info');
     window.location.reload();
 }
 
 window.logout = async function() {
-    localStorage.removeItem('sr_admin');
-    await supabaseClient.auth.signOut();
+    // FIX 5: local admin flag execution erased
+    await getSupabaseClient().auth.signOut();
     window.location.href = 'login.html';
 }
 
@@ -209,12 +212,17 @@ function initEmployeeSection() {
         for(let i=0; i<count; i++) {
             const name = document.getElementById(`emp-name-${i}`).value.trim();
             const type = document.getElementById(`emp-type-${i}`).value;
-            if (name) newEmployees.push({ id: `emp_${name.replace(/[^a-zA-Z0-9]/g, '')}_${i}`, name, type });
+            if (name) {
+                // FIX 7: Retain previously generated employee IDs preserving explicitly logic mappings permanently
+                const existingEmp = employees.find((e, idx) => idx === i);
+                const id = existingEmp?.id || `emp_${crypto.randomUUID()}`;
+                newEmployees.push({ id, name, type });
+            }
         }
         employees = newEmployees;
         Storage.set('roster_employees', employees);
         updateLeaveEmployeeDropdown();
-        alert('Employees saved successfully!');
+        showToast('Employees saved!', 'success');
     });
 }
 
@@ -254,7 +262,7 @@ function initLeaveSection() {
         if (!activeLeaveEmployee) return;
         leaves[activeLeaveEmployee] = leaveDatePicker.selectedDates.map(d => flatpickr.formatDate(d, "Y-m-d"));
         Storage.set('roster_leaves', leaves);
-        alert('Leaves saved successfully!');
+        showToast('Leaves saved!', 'success');
     });
 }
 
@@ -284,7 +292,7 @@ function initHolidaySection() {
             Elements.holidayNameInput.value = '';
             holidayDatePicker.clear();
         } else {
-            alert('Please select both a date and a name for the holiday.');
+            showToast('Please select both a date and a name for the holiday.', 'error');
         }
     });
 }
@@ -316,7 +324,7 @@ function initRosterSection() {
 
     Elements.generateBtn.addEventListener('click', () => {
         const selectedMonth = Elements.rosterMonth.value;
-        if (!selectedMonth) return alert('Please select a month & year.');
+        if (!selectedMonth) return showToast('Please select a month & year.', 'error');
         
         let fileInput = Elements.previousRosterInput;
         if (fileInput && fileInput.files.length > 0) {
@@ -369,7 +377,7 @@ function initRosterSection() {
         });
         
         window.location.href = `mailto:${targetEmail}?subject=Shift Roster - ${currentPreviewState.monthStr}&body=${body}`;
-        alert(`Opening mail application natively sending Configurations explicitly directly to: ${targetEmail}`);
+        showToast(`Opening mail securely to: ${targetEmail}`, 'success');
     });
 
     if (Elements.completeRosterBtn) {
@@ -379,6 +387,7 @@ function initRosterSection() {
         });
     }
     
+    // FIX 6: Null-Guard to securely bypass null property issues flawlessly.
     if (Elements.swapThisWeekBtn) {
         Elements.swapThisWeekBtn.addEventListener('click', () => {
             document.getElementById('swap-modal').classList.add('hidden');
@@ -479,7 +488,7 @@ function generateRoster(monthStr) {
     const [year, month] = monthStr.split('-').map(Number);
     const numDays = new Date(year, month, 0).getDate();
     let rotationals = employees.filter(e => e.type === "Rotational");
-    if (rotationals.length === 0) return alert('No rotational employees available.');
+    if (rotationals.length === 0) return showToast('No rotational employees available.', 'error');
     
     let queueHistory = [];
     let weekDatesList = [];
@@ -526,7 +535,7 @@ function generateRoster(monthStr) {
             queueHistory.push([...queue]);
         }
         if (unresolvedWeeks.length > 0) {
-            alert(`Warning: Impossible to fully cover shift leaves for week(s) starting on: \n${unresolvedWeeks.join(", ")}\n\nGenerating with potential gaps...`);
+            showToast('Warning: Impossible to cover shifts fully. Resolving with gaps.', 'error');
         }
         Storage.set('roster_rotational_queue', queue);
     }
@@ -609,7 +618,7 @@ function handleChipDrop(evt, wIdx, board) {
     let wC = getZoneIds('C');
     
     if (wA1.length > 1 || wA2.length > 1 || wBRot.length > 1 || wC.length > 1) {
-        alert("Only 1 person allowed per Assigned Shift slot!");
+        showToast('Only 1 person allowed per Assigned slot!', 'error');
         renderModal(); return;
     }
     
@@ -763,5 +772,32 @@ function exportExcelFromState() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    // FIX 3: Move Elements Object inside DOMContentLoaded preventing null errors on early execution!
+    Elements = {
+        sidebar: document.getElementById('sidebar'),
+        overlay: document.getElementById('sidebar-overlay'),
+        openSidebarBtn: document.getElementById('open-sidebar'),
+        closeSidebarBtn: document.getElementById('close-sidebar'),
+        empCountSelect: document.getElementById('employee-count'),
+        empList: document.getElementById('employee-list'),
+        saveEmpBtn: document.getElementById('save-employees'),
+        leaveEmpSelect: document.getElementById('leave-employee-select'),
+        leavePickerContainer: document.getElementById('leave-picker-container'),
+        leaveDatesInput: document.getElementById('leave-dates'),
+        saveLeavesBtn: document.getElementById('save-leaves'),
+        holidayDateInput: document.getElementById('holiday-date'),
+        holidayNameInput: document.getElementById('holiday-name'),
+        addHolidayBtn: document.getElementById('add-holiday'),
+        holidayList: document.getElementById('holiday-list'),
+        rosterMonth: document.getElementById('roster-month'),
+        generateBtn: document.getElementById('generate-roster'),
+        closeModalBtn: document.getElementById('close-modal'),
+        cancelRosterBtn: document.getElementById('cancel-roster'),
+        completeRosterBtn: document.getElementById('complete-roster'),
+        swapThisWeekBtn: document.getElementById('swap-this-week'),
+        swapUpcomingBtn: document.getElementById('swap-upcoming'),
+        swapCancelBtn: document.getElementById('swap-cancel'),
+        previousRosterInput: document.getElementById('previous-roster-file')
+    };
     initAppCore();
 });

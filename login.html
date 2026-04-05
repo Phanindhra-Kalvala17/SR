@@ -30,90 +30,11 @@
         
         <p id="auth-error" style="color: #ef4444; font-size: 13px; margin-bottom: 15px; display: none;"></p>
         
-        <button id="auth-submit" type="button" class="btn btn-brand btn-full" onclick="handleAuthSubmit()">Login</button>
-        <button id="auth-switch" type="button" class="switch-mode" onclick="toggleAuthMode()">No account? Create one securely.</button>
+        <button id="auth-submit" type="button" class="btn btn-brand btn-full">Login</button>
+        <button id="auth-switch" type="button" class="switch-mode">No account? Create one securely.</button>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script>
-        const SUPABASE_URL = 'https://jfnwnnordjpkxokltjtp.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_WmctyGuoHF5xu7b4TzgqnQ_hbq2VD9D';
-        let supabase = null;
-        let isLoginMode = true;
-
-        function initAuthPage() {
-            try {
-                if (window.supabase) {
-                    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-                } else {
-                    console.warn("Supabase CDN failed to load properly on window.");
-                }
-            } catch (e) {
-                console.error("Supabase Init Error:", e);
-            }
-
-            localStorage.removeItem('sr_admin');
-        }
-
-        function toggleAuthMode() {
-            isLoginMode = !isLoginMode;
-            document.getElementById('auth-title').innerText = isLoginMode ? "Welcome Back" : "Create Account";
-            document.getElementById('auth-desc').innerText = isLoginMode ? "Sign in to access your cloud roster bounds securely." : "Register natively utilizing explicit Supabase Auth integrations.";
-            document.getElementById('auth-submit').innerText = isLoginMode ? "Login" : "Sign Up Securely";
-            document.getElementById('auth-switch').innerText = isLoginMode ? "No account? Create one securely." : "Already have an account? Log in.";
-            document.getElementById('auth-error').style.display = 'none';
-        }
-
-        async function handleAuthSubmit() {
-            const authSubmit = document.getElementById('auth-submit');
-            const authError = document.getElementById('auth-error');
-            const email = document.getElementById('auth-email').value.trim();
-            const password = document.getElementById('auth-password').value.trim();
-
-            if (!email || !password) {
-                authError.innerText = "Please fill all fields.";
-                authError.style.display = "block";
-                return;
-            }
-            authError.style.display = 'none';
-            authSubmit.innerText = "Processing...";
-
-            if (email.toLowerCase() === 'admin_sr' && password === '11223344') {
-                localStorage.setItem('sr_admin', 'true');
-                window.location.href = 'index.html';
-                return;
-            }
-
-            if (!supabase) {
-                authError.innerText = "Live Cloud connection unavailable. Please check your network context.";
-                authError.style.display = "block";
-                authSubmit.innerText = isLoginMode ? "Login" : "Sign Up Securely";
-                return;
-            }
-
-            if (!isLoginMode) {
-                const { error } = await supabase.auth.signUp({ email, password });
-                if (error) {
-                    authError.innerText = error.message;
-                    authError.style.display = "block";
-                } else {
-                    alert("Registration successful! You are now logged natively into the platform.");
-                    window.location.href = 'index.html';
-                }
-            } else {
-                const { error } = await supabase.auth.signInWithPassword({ email, password });
-                if (error) {
-                    authError.innerText = error.message;
-                    authError.style.display = "block";
-                } else {
-                    window.location.href = 'index.html';
-                }
-            }
-
-            authSubmit.innerText = isLoginMode ? "Login" : "Sign Up Securely";
-        }
-
-        document.addEventListener('DOMContentLoaded', initAuthPage);
-    </script>
+    <script src="login.js?v=2"></script>
 </body>
 </html>
