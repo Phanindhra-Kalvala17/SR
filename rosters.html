@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shift Roster Generator - View Rosters</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .roster-table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.9em; }
+        .roster-table th, .roster-table td { padding: 12px; border: 1px solid var(--border-color); text-align: left; }
+        .roster-table th { background: rgba(255, 255, 255, 0.05); color: var(--primary-color); }
+        .roster-badge { display: inline-block; padding: 4px 8px; border-radius: 4px; background: rgba(56, 189, 248, 0.1); color: var(--primary-color); margin: 2px; }
+        .month-card { margin-bottom: 40px; }
+    </style>
+</head>
+<body>
+    <main class="main-content" style="max-width: 1000px; margin: 0 auto;">
+        <header>
+            <h1 class="logo">📊 Roster History Dashboard</h1>
+        </header>
+
+        <div class="glass-card main-card" style="text-align: left;">
+            <h2 style="margin-bottom: 15px;">Finalized Rotational Schedules</h2>
+            <p class="section-desc">View the historical deterministic generated queues recorded mathematically in local memory here.</p>
+            
+            <div id="roster-history-container" style="margin-top: 30px;">
+                <!-- Generated Reactively via JS -->
+            </div>
+            
+            <div style="text-align: center;">
+                <button onclick="window.close()" class="btn btn-secondary mt-20">Close Window</button>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="app.js"></script>
+    <script>
+        function renderHistory() {
+            const container = document.getElementById('roster-history-container');
+            container.innerHTML = '';
+            
+            let historyMap = Storage.get('roster_history_map', {});
+            let employees = Storage.get('roster_employees', []);
+            let empMap = {};
+            employees.forEach(e => empMap[e.id] = e.name);
+            const getName = id => id ? empMap[id] || 'Unknown' : '-';
+            
+            let months = Object.keys(historyMap).sort((a, b) => b.localeCompare(a)); 
+            if(months.length === 0) {
+                container.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding: 40px;">No rosters explicitly generated to History mapping yet.</p>';
+                return;
+            }
+            
+            months.forEach(month => {
+                let assignments = historyMap[month];
+                let card = document.createElement('div');
+                card.className = 'glass-card month-card';
+                card.style.background = 'rgba(255, 255, 255, 0.02)';
+                
+                let html = `<div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); margin-bottom: 15px; padding-bottom: 10px;">
+                                <h3 style="color: var(--primary-color); margin: 0;">Month Tracker: ${month}</h3>
+                                <button onclick="window.deleteRoster('${month}')" class="btn-danger-text" style="font-size: 13px;">Delete Roster</button>
+                            </div>`;
+                html += `<div style="overflow-x: auto;"><table class="roster-table">
+                            <thead><tr><th>Calendar Week</th><th>Shift A1</th><th>Shift A2</th><th>Shift B Rot</th><th>Shift C</th></tr></thead><tbody>`;
+                
+                assignments.forEach((week, idx) => {
+                    html += `<tr>
+                                <td>Week ${idx + 1}</td>
+                                <td><span class="roster-badge">${getName(week.A1)}</span></td>
+                                <td><span class="roster-badge">${getName(week.A2)}</span></td>
+                                <td><span class="roster-badge">${getName(week.BRot)}</span></td>
+                                <td><span class="roster-badge">${getName(week.C)}</span></td>
+                             </tr>`;
+                });
+                
+                html += `</tbody></table></div>`;
+                card.innerHTML = html;
+                container.appendChild(card);
+            });
+        }
+        
+        window.deleteRoster = function(month) {
+            if(!confirm(`Are you sure you want to delete the roster for ${month}? This will roll back logic continuity cleanly for future months!`)) return;
+            
+            let historyMap = Storage.get('roster_history_map', {});
+            let queuesMap = Storage.get('roster_history_queues_map', {});
+            
+            delete historyMap[month];
+            delete queuesMap[month];
+            
+            Storage.set('roster_history_map', historyMap);
+            Storage.set('roster_history_queues_map', queuesMap);
+            
+            let remainingMonths = Object.keys(historyMap).sort((a, b) => b.localeCompare(a));
+            if (remainingMonths.length > 0) {
+                let lastMonth = remainingMonths[0]; 
+                let lastQueue = queuesMap[lastMonth] || [];
+                Storage.set('roster_rotational_queue', lastQueue);
+            } else {
+                Storage.set('roster_rotational_queue', []);
+            }
+            
+            renderHistory();
+        };
+
+        window.addEventListener('storage', renderHistory);
+        renderHistory();
+    </script>
+</body>
+</html>

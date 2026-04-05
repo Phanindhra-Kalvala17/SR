@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shift Roster - Login</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .login-card { width: 100%; max-width: 400px; padding: 40px; text-align: center; }
+        .input-group { text-align: left; margin-bottom: 20px; }
+        .input-group label { margin-bottom: 5px; display: block; font-size: 14px; color: var(--text-muted); }
+        .switch-mode { background: none; border: none; color: var(--primary-color); cursor: pointer; text-decoration: underline; font-size: 14px; margin-top: 15px; }
+    </style>
+</head>
+<body>
+    <div class="glass-card login-card" id="auth-container">
+        <h2 id="auth-title">Welcome Back</h2>
+        <p class="section-desc" id="auth-desc" style="margin-bottom: 25px;">Sign in to access your cloud roster bounds securely.</p>
+        
+        <div class="input-group">
+            <label for="auth-email">Email or Username</label>
+            <input type="text" id="auth-email" class="text-input" placeholder="Admin_SR or User Email">
+        </div>
+        <div class="input-group">
+            <label for="auth-password">Password</label>
+            <input type="password" id="auth-password" class="text-input" placeholder="••••••••">
+        </div>
+        
+        <p id="auth-error" style="color: #ef4444; font-size: 13px; margin-bottom: 15px; display: none;"></p>
+        
+        <button id="auth-submit" class="btn btn-brand btn-full">Login</button>
+        <button id="auth-switch" class="switch-mode">No account? Create one securely.</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = 'https://jfnwnnordjpkxokltjtp.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_WmctyGuoHF5xu7b4TzgqnQ_hbq2VD9D';
+        let supabase = null;
+        
+        try {
+            if (window.supabase) {
+                supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            } else {
+                console.warn("Supabase CDN failed to load properly on window.");
+            }
+        } catch(e) {
+            console.error("Supabase Init Error:", e);
+        }
+
+        let isLoginMode = true;
+        
+        localStorage.removeItem('sr_admin');
+
+        document.getElementById('auth-switch').addEventListener('click', () => {
+            isLoginMode = !isLoginMode;
+            document.getElementById('auth-title').innerText = isLoginMode ? "Welcome Back" : "Create Account";
+            document.getElementById('auth-desc').innerText = isLoginMode ? "Sign in to access your cloud roster bounds securely." : "Register natively utilizing explicit Supabase Auth integrations.";
+            document.getElementById('auth-submit').innerText = isLoginMode ? "Login" : "Sign Up Securely";
+            document.getElementById('auth-switch').innerText = isLoginMode ? "No account? Create one securely." : "Already have an account? Log in.";
+            document.getElementById('auth-error').style.display = 'none';
+        });
+
+        document.getElementById('auth-submit').addEventListener('click', async () => {
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-password').value.trim();
+            const errEl = document.getElementById('auth-error');
+
+            if (!email || !password) { errEl.innerText = "Please fill all fields."; errEl.style.display = "block"; return; }
+            errEl.style.display = 'none';
+            document.getElementById('auth-submit').innerText = "Processing...";
+
+            // SuperAdmin Bypass strictly ignores case-sensitivity securely!
+            if (email.toLowerCase() === 'admin_sr' && password === '11223344') {
+                localStorage.setItem('sr_admin', 'true');
+                window.location.href = 'index.html';
+                return;
+            }
+
+            if (!supabase) {
+                errEl.innerText = "Live Cloud connection unavailable. Please check your network context."; 
+                errEl.style.display = "block"; 
+                document.getElementById('auth-submit').innerText = isLoginMode ? "Login" : "Sign Up Securely";
+                return;
+            }
+
+            if (!isLoginMode) {
+                const { data, error } = await supabase.auth.signUp({ email, password });
+                if (error) { errEl.innerText = error.message; errEl.style.display = "block"; }
+                else { alert("Registration successful! You are now logged natively into the platform."); window.location.href = 'index.html'; }
+            } else {
+                const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+                if (error) { errEl.innerText = error.message; errEl.style.display = "block"; }
+                else { window.location.href = 'index.html'; }
+            }
+            document.getElementById('auth-submit').innerText = isLoginMode ? "Login" : "Sign Up Securely";
+        });
+    </script>
+</body>
+</html>

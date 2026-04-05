@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employees Settings</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <h2>Navigation</h2>
+            <button id="close-sidebar" class="btn-icon">×</button>
+        </div>
+        <div class="sidebar-content">
+            <ul class="nav-links">
+                <li><a href="index.html" class="nav-btn">🏠 Home</a></li>
+                <li><a href="employees.html" target="_blank" rel="noopener noreferrer" class="nav-btn">👥 Employees Settings</a></li>
+                <li><a href="leaves.html" target="_blank" rel="noopener noreferrer" class="nav-btn">🏖️ Leaves Settings</a></li>
+                <li><a href="holidays.html" target="_blank" rel="noopener noreferrer" class="nav-btn">🎉 Holidays List</a></li>
+            </ul>
+        </div>
+    </nav>
+    <div id="sidebar-overlay" class="overlay"></div>
+
+    <main class="main-content">
+        <header>
+            <button id="open-sidebar" class="btn-icon hamburger">☰</button>
+            <h1 class="logo">Shift Roster Generator</h1>
+        </header>
+        <div class="hero-section">
+            <div class="glass-card main-card">
+                <h2>👥 Employees</h2>
+                <div class="input-group">
+                    <label for="employee-count">Number of Employees (1-50):</label>
+                    <select id="employee-count" class="select-input">
+                        <option value="0">Select number...</option>
+                    </select>
+                </div>
+                <div id="employee-list" class="dynamic-list"></div>
+                <button id="save-employees" class="btn btn-primary btn-full hidden">Save Employees</button>
+            </div>
+        </div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="app.js"></script>
+</body>
+</html>

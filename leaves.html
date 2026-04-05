@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaves Settings</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
+</head>
+<body>
+    <nav id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <h2>Navigation</h2>
+            <button id="close-sidebar" class="btn-icon">×</button>
+        </div>
+        <div class="sidebar-content">
+            <ul class="nav-links">
+                <li><a href="index.html" class="nav-btn">🏠 Home</a></li>
+                <li><a href="employees.html" target="_blank" rel="noopener noreferrer" class="nav-btn">👥 Employees Settings</a></li>
+                <li><a href="leaves.html" target="_blank" rel="noopener noreferrer" class="nav-btn">🏖️ Leaves Settings</a></li>
+                <li><a href="holidays.html" target="_blank" rel="noopener noreferrer" class="nav-btn">🎉 Holidays List</a></li>
+            </ul>
+        </div>
+    </nav>
+    <div id="sidebar-overlay" class="overlay"></div>
+
+    <main class="main-content">
+        <header>
+            <button id="open-sidebar" class="btn-icon hamburger">☰</button>
+            <h1 class="logo">Shift Roster Generator</h1>
+        </header>
+        <div class="hero-section">
+            <div class="glass-card main-card">
+                <h2>🏖️ Leaves</h2>
+                <p class="section-desc">Select an employee to mark their leaves. (Syncs automatically)</p>
+                <div class="input-group">
+                    <label for="leave-employee-select">Employee:</label>
+                    <select id="leave-employee-select" class="select-input">
+                        <option value="">Select employee...</option>
+                    </select>
+                </div>
+                <div id="leave-picker-container" class="hidden mt-10">
+                    <label>Select Leave Dates (Current Month):</label>
+                    <input type="text" id="leave-dates" class="text-input" placeholder="Select dates">
+                    <button id="save-leaves" class="btn btn-primary btn-full mt-10">Save Leaves</button>
+                </div>
+            </div>
+        </div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="app.js"></script>
+</body>
+</html>

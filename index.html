@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shift Roster Generator - Home</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
+</head>
+<body>
+    <nav id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <h2>Navigation</h2>
+            <button id="close-sidebar" class="btn-icon">×</button>
+        </div>
+        <div class="sidebar-content">
+            <ul class="nav-links">
+                <li><a href="index.html" class="nav-btn">🏠 Home</a></li>
+                <li><a href="employees.html" target="_blank" rel="noopener noreferrer" class="nav-btn">👥 Employees Settings</a></li>
+                <li><a href="leaves.html" target="_blank" rel="noopener noreferrer" class="nav-btn">🏖️ Leaves Settings</a></li>
+                <li><a href="holidays.html" target="_blank" rel="noopener noreferrer" class="nav-btn">🎉 Holidays List</a></li>
+                <li><a href="rosters.html" target="_blank" rel="noopener noreferrer" class="nav-btn">📊 View Rosters</a></li>
+            </ul>
+        </div>
+    </nav>
+    <div id="sidebar-overlay" class="overlay"></div>
+
+    <!-- Swap Scope Modal -->
+    <div id="swap-modal" class="modal hidden" style="z-index: 3000;">
+        <div class="modal-content glass-card" style="max-width: 400px; text-align: center; padding: 30px;">
+            <h3 style="margin-bottom: 15px; font-size: 20px;">Confirm Shift Change</h3>
+            <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 20px;">
+                Do you want this shift change to apply only for this week or upcoming weeks as well?
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <button id="swap-this-week" class="btn btn-primary">This Week Only</button>
+                <button id="swap-upcoming" class="btn btn-brand">Apply to Upcoming Weeks</button>
+                <button id="swap-cancel" class="btn btn-secondary">Cancel Change</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Roster Preview Modal -->
+    <div id="roster-modal" class="modal hidden">
+        <div class="modal-content glass-card" style="max-width: 800px; width: 90%; max-height: 90vh; overflow-y: auto; padding: 30px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="margin: 0;">Roster Adjustment Preview</h2>
+                <button id="close-modal" class="btn-icon">×</button>
+            </div>
+            <p class="section-desc mb-10" style="text-align: left;">Drag and drop shift members between roles. Constraints are actively enforced.</p>
+            
+            <div id="modal-weeks-container">
+                <!-- Dynamically injected weekly boards -->
+            </div>
+            
+            <div style="display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                <button id="cancel-roster" class="btn btn-secondary" style="flex:1;">Cancel Setup</button>
+                <button id="email-roster" class="btn btn-secondary" style="flex:1;">📧 Email Roster</button>
+                <button id="complete-roster" class="btn btn-primary" style="flex:1;">Complete Export</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header>
+            <button id="open-sidebar" class="btn-icon hamburger">☰</button>
+            <h1 class="logo">Shift Roster Generator</h1>
+        </header>
+
+        <div class="hero-section">
+            <div class="glass-card main-card">
+                <h2>Generate Roster</h2>
+                <p>Ensure your settings are up to date via the sidebar before generating.</p>
+                <div class="input-group center">
+                    <label for="roster-month">Select Month & Year:</label>
+                    <input type="month" id="roster-month" class="text-input large-input" style="max-width: 250px; margin: 0 auto;">
+                </div>
+                
+                <div class="input-group center mt-10" style="margin-top: 15px;">
+                    <label for="previous-roster-file" style="font-size: 13px; color: var(--text-muted); display: block; margin-bottom: 5px;">Upload Previous Month `.xlsx` Roster (Optional):</label>
+                    <input type="file" id="previous-roster-file" accept=".xlsx" class="text-input" style="max-width: 300px; margin: 0 auto; padding: 5px; font-size: 13px;">
+                </div>
+
+                <button id="generate-roster" class="btn btn-brand btn-large mt-20">Generate Excel Roster</button>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="app.js"></script>
+</body>
+</html>
